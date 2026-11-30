@@ -1,33 +1,75 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FindIT — Campus Lost &amp; Found</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <header class="site-header">
-    <a class="brand" href="index.html">FindIT</a>
-    <nav class="site-nav" aria-label="Main navigation">
+    <a class="brand" href="index.html">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="3" y="3" width="26" height="26" rx="7" stroke="currentColor" stroke-width="2"/>
+        <circle cx="14" cy="14" r="3.5" fill="#b4532a"/>
+      </svg>
+      <span class="brand-name">FindIT</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
       <a href="index.html" aria-current="page">Home</a>
-      <a href="app.html">Lost &amp; Found</a>
     </nav>
   </header>
-  <main class="container">
-    <section class="hero">
-      <h1>Find what you lost on campus.</h1>
-      <p>Search reported belongings or post a lost or found item in one place.</p>
 
-      <div class="stats">
-        <div><span>Lost:</span> <strong id="stat-lost">0</strong></div>
-        <div><span>Found:</span> <strong id="stat-found">0</strong></div>
-        <div><span>Total:</span> <strong id="stat-total">0</strong></div>
+  <main id="main" tabindex="-1">
+    <section class="home-grid view" aria-labelledby="home-title">
+      <div class="home-copy">
+        <p class="eyebrow">Campus Lost &amp; Found System</p>
+        <h1 id="home-title" class="display">Find what<br><em>you lost.</em></h1>
+        <hr class="dash">
+        <p class="lede">Find lost belongings or report an item you discovered.</p>
+
+        <ul class="tags" aria-label="Highlights">
+          <li>simple</li>
+          <li>searchable</li>
+          <li>campus-wide</li>
+        </ul>
+
+        <dl class="stats" aria-label="Item summary">
+          <div>
+            <dt>Lost</dt>
+            <dd id="stat-lost">0</dd>
+          </div>
+          <div>
+            <dt>Found</dt>
+            <dd id="stat-found">0</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd id="stat-total">0</dd>
+          </div>
+        </dl>
       </div>
 
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="app.html">Browse Lost &amp; Found</a>
-        <a class="btn btn-ghost" href="app.html#report-section">Report an Item</a>
+      <div class="panel">
+        <p class="label">Choose an action</p>
+        <a class="btn btn-primary" href="app.html">
+          <span>Search Lost &amp; Found</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="btn btn-ghost" href="app.html?type=lost#report">
+          <span>Report Lost Item</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="btn btn-ghost" href="app.html?type=found#report">
+          <span>Report Found Item</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <p class="hint">— start here —</p>
       </div>
     </section>
   </main>

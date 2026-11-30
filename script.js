@@ -4,7 +4,6 @@ const CATEGORIES = [
   'Books & Supplies', 'Clothing', 'Bottles & Containers', 'Other'
 ];
 
-// 1. Get & save items in localStorage
 function getItems() {
   return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 }
@@ -13,31 +12,72 @@ function saveItems(items) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 }
 
-// 2. Update Homepage stats (runs only if on index.html)
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+// Homepage Stats (index.html)
 const statLost = document.getElementById('stat-lost');
 if (statLost) {
   const items = getItems();
-  const lostCount = items.filter(item => item.type === 'lost').length;
-  const foundCount = items.filter(item => item.type === 'found').length;
-
-  statLost.textContent = lostCount;
-  document.getElementById('stat-found').textContent = foundCount;
+  statLost.textContent = items.filter(i => i.type === 'lost').length;
+  document.getElementById('stat-found').textContent = items.filter(i => i.type === 'found').length;
   document.getElementById('stat-total').textContent = items.length;
 }
 
-// 3. App Page Setup (runs only if on app.html)
+// App Page Logic (app.html)
 const grid = document.getElementById('grid');
 if (grid) {
   const filterCategory = document.getElementById('filter-category');
   const formCategory = document.getElementById('f-category');
+  const reportForm = document.getElementById('report-form');
+  const dateInput = document.getElementById('f-date');
 
-  // Fill both category dropdowns
+  // Default date to today
+  if (dateInput && !dateInput.value) {
+    dateInput.value = new Date().toISOString().split('T')[0];
+  }
+
+  // Pre-select Lost or Found if opened via homepage action links (?type=lost or ?type=found)
+  const urlType = new URLSearchParams(window.location.search).get('type');
+  if (urlType === 'lost' || urlType === 'found') {
+    const radio = reportForm.querySelector(`input[name="type"][value="${urlType}"]`);
+    if (radio) radio.checked = true;
+  }
+
+  // Populate category dropdowns
   CATEGORIES.forEach(cat => {
     filterCategory.innerHTML += `<option value="${cat}">${cat}</option>`;
     formCategory.innerHTML += `<option value="${cat}">${cat}</option>`;
   });
 
-  // Render filtered items into #grid (US1)
+  // Update sidebar checklist progress
+  function updateChecklist() {
+    const hasWhereWhen = document.getElementById('f-location').value.trim() !== '' || dateInput.value !== '';
+    const hasDetails = document.getElementById('f-name').value.trim() !== '' || document.getElementById('f-description').value.trim() !== '';
+    document.getElementById('step-2').classList.toggle('done', hasWhereWhen);
+    document.getElementById('step-3').classList.toggle('done', hasDetails);
+  }
+
+  reportForm.addEventListener('input', updateChecklist);
+  reportForm.addEventListener('reset', () => {
+    setTimeout(() => {
+      dateInput.value = new Date().toISOString().split('T')[0];
+      document.getElementById('err-name').hidden = true;
+      document.getElementById('err-location').hidden = true;
+      document.getElementById('f-name').removeAttribute('aria-invalid');
+      document.getElementById('f-location').removeAttribute('aria-invalid');
+      updateChecklist();
+    }, 0);
+  });
+  updateChecklist();
+
+  // Render filtered cards (US1)
   function renderItems() {
     const query = document.getElementById('q').value.toLowerCase().trim();
     const cat = filterCategory.value;
@@ -50,20 +90,32 @@ if (grid) {
       return matchText && matchCat && matchStatus;
     });
 
-    document.getElementById('result-count').textContent = `${filtered.length} item(s) shown`;
+    document.getElementById('result-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'} shown`;
     document.getElementById('empty').hidden = filtered.length > 0;
+    grid.hidden = filtered.length === 0;
+
     grid.innerHTML = filtered.map(item => `
       <article class="card">
         <span class="badge ${item.type}">${item.type}</span>
-        <h3>${item.name}</h3>
-        <p>${item.location} • ${item.date || 'No date'}</p>
-        <button type="button" onclick="openDetails('${item.id}')">View details</button>
+        <h2>${item.name}</h2>
+        <p class="meta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z"/>
+            <circle cx="12" cy="11" r="2"/>
+          </svg>
+          <span>${item.location}</span>
+        </p>
+        <div class="card-foot">
+          <span class="date">${item.category} • ${item.date || 'No date'}</span>
+          <div class="card-actions">
+            <button class="link-btn" type="button" onclick="openDetails('${item.id}')">View details</button>
+          </div>
+        </div>
       </article>
     `).join('');
   }
 
-  // 4. Handle Report Form Submit & Validation (US2)
-  const reportForm = document.getElementById('report-form');
+  // Form Submission & Validation (US2)
   reportForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const nameInput = document.getElementById('f-name');
@@ -71,18 +123,27 @@ if (grid) {
     const nameErr = document.getElementById('err-name');
     const locErr = document.getElementById('err-location');
 
-    // Reset error visibility
-    nameErr.hidden = nameInput.value.trim() !== '';
-    locErr.hidden = locInput.value.trim() !== '';
-    if (!nameErr.hidden || !locErr.hidden) return;
+    const nameValid = nameInput.value.trim() !== '';
+    const locValid = locInput.value.trim() !== '';
 
+    nameErr.hidden = nameValid;
+    locErr.hidden = locValid;
+    nameInput.setAttribute('aria-invalid', String(!nameValid));
+    locInput.setAttribute('aria-invalid', String(!locValid));
+
+    if (!nameValid || !locValid) {
+      (!nameValid ? nameInput : locInput).focus();
+      return;
+    }
+
+    const selectedType = reportForm.querySelector('input[name="type"]:checked').value;
     const newItem = {
       id: Date.now().toString(),
-      type: document.getElementById('f-type').value,
+      type: selectedType,
       name: nameInput.value.trim(),
       category: formCategory.value,
       location: locInput.value.trim(),
-      date: document.getElementById('f-date').value,
+      date: dateInput.value,
       contact: document.getElementById('f-contact').value.trim(),
       description: document.getElementById('f-description').value.trim()
     };
@@ -92,9 +153,11 @@ if (grid) {
     saveItems(items);
     reportForm.reset();
     renderItems();
+    showToast('Report saved to board.');
+    document.querySelector('.items-wrap').scrollIntoView({ behavior: 'smooth' });
   });
 
-  // 5. Details Modal (US3)
+  // Details Modal (US3)
   const dialog = document.getElementById('detail-dialog');
   window.openDetails = (id) => {
     const item = getItems().find(i => i.id === id);
@@ -105,11 +168,11 @@ if (grid) {
     badge.textContent = item.type;
     document.getElementById('dlg-title').textContent = item.name;
     document.getElementById('dlg-body').innerHTML = `
-      <p><strong>Category:</strong> ${item.category}</p>
-      <p><strong>Location:</strong> ${item.location}</p>
-      <p><strong>Date:</strong> ${item.date || 'Not specified'}</p>
-      <p><strong>Contact:</strong> ${item.contact || 'Not specified'}</p>
-      <p><strong>Description:</strong> ${item.description || 'No description.'}</p>
+      <div><dt>Category</dt><dd>${item.category}</dd></div>
+      <div><dt>Location</dt><dd>${item.location}</dd></div>
+      <div><dt>Date</dt><dd>${item.date || 'Not specified'}</dd></div>
+      <div><dt>Contact</dt><dd>${item.contact || 'Not specified'}</dd></div>
+      <div><dt>Description</dt><dd>${item.description || 'No description provided.'}</dd></div>
     `;
     dialog.showModal();
   };
@@ -117,7 +180,7 @@ if (grid) {
   document.getElementById('dlg-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
-  // 6. Live Search & Filter Listeners + Initial Render (US1)
+  // Live Filter Listeners & Initial Render
   document.getElementById('q').addEventListener('input', renderItems);
   filterCategory.addEventListener('change', renderItems);
   document.getElementById('filter-status').addEventListener('change', renderItems);
